@@ -1,6 +1,4 @@
-import { useMemo } from "react";
 import {
-  filterMuscles,
   getMuscleColor,
   INTENSITY_COLORS,
   ViewSide,
@@ -14,6 +12,13 @@ import {
   zonesForView,
   type BasicZone,
 } from "../lib/basicZones";
+import {
+  BODY_SILHOUETTE_PATHS,
+  UNITED_ZONE_PATHS,
+} from "../lib/zoneUnitedPaths.generated";
+import { RichBodyFigure } from "./RichBodyFigure";
+
+export type BodyFigureAppearance = "skin" | "anatomy";
 
 type Props = {
   view: ViewSide;
@@ -22,6 +27,8 @@ type Props = {
   selectedZoneIds: Set<string>;
   onZoneHover: (zoneId: string | null) => void;
   onZoneClick: (zone: BasicZone) => void;
+  /** Skin = illustrated body + soft highlights (default). Anatomy = muscle mesh. */
+  appearance?: BodyFigureAppearance;
 };
 
 export function ZoneBodyFigure({
@@ -31,15 +38,28 @@ export function ZoneBodyFigure({
   selectedZoneIds,
   onZoneHover,
   onZoneClick,
+  appearance = "skin",
 }: Props) {
+  if (appearance === "skin") {
+    return (
+      <RichBodyFigure
+        view={view}
+        bodyState={bodyState}
+        hoveredZoneId={hoveredZoneId}
+        selectedZoneIds={selectedZoneIds}
+        onZoneHover={onZoneHover}
+        onZoneClick={onZoneClick}
+      />
+    );
+  }
+
   const zoneView = viewSideToZoneView(view);
-  const muscles = useMemo(() => filterMuscles(view), [view]);
-  const muscleById = useMemo(
-    () => new Map(muscles.map((m) => [m.id, m])),
-    [muscles],
-  );
   const zones = zonesForView(zoneView);
   const viewBox = view === ViewSide.FRONT ? FRONT_VIEW_BOX : BACK_VIEW_BOX;
+  const silhouettePath =
+    view === ViewSide.FRONT
+      ? BODY_SILHOUETTE_PATHS.front
+      : BODY_SILHOUETTE_PATHS.back;
 
   return (
     <svg
@@ -58,14 +78,16 @@ export function ZoneBodyFigure({
         </filter>
       </defs>
 
-      {/* Soft silhouette — no strokes so the body reads as one shape */}
-      <g className="zone-svg-bg" aria-hidden>
-        {muscles.map((m) => (
-          <path key={`bg-${m.id}`} d={m.path} fill="#c4c0bb" stroke="none" />
-        ))}
-      </g>
+      {silhouettePath ? (
+        <g className="zone-svg-bg" aria-hidden>
+          <path d={silhouettePath} fill="#c4c0bb" stroke="none" />
+        </g>
+      ) : null}
 
       {zones.map((zone) => {
+        const united = UNITED_ZONE_PATHS[zone.id];
+        if (!united) return null;
+
         const isZoneSelected = selectedZoneIds.has(zone.id);
         const isZoneHovered = hoveredZoneId === zone.id;
         const { fill, fillOpacity } = zoneFill(
@@ -97,21 +119,13 @@ export function ZoneBodyFigure({
             aria-label={zone.label}
             aria-pressed={isZoneSelected}
           >
-            {zone.muscleIds.map((id) => {
-              const muscle = muscleById.get(id);
-              if (!muscle) return null;
-
-              return (
-                <path
-                  key={id}
-                  d={muscle.path}
-                  className="zone-path"
-                  fill={fill}
-                  stroke="none"
-                  style={{ fillOpacity }}
-                />
-              );
-            })}
+            <path
+              d={united}
+              className="zone-path"
+              fill={fill}
+              stroke="none"
+              style={{ fillOpacity }}
+            />
           </g>
         );
       })}
@@ -119,7 +133,6 @@ export function ZoneBodyFigure({
   );
 }
 
-/** One color per zone so sub-paths blend into a single region (no seam strokes). */
 function zoneFill(
   zone: BasicZone,
   bodyState: BodyState,

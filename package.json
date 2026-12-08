@@ -4,6 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "generate:zones": "tsx scripts/generateUnitedZonePaths.ts",
+    "generate:rich-zones": "tsx scripts/generateRichZonePaths.ts",
+    "predev": "npm run generate:zones && npm run generate:rich-zones",
+    "prebuild": "npm run generate:zones && npm run generate:rich-zones",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
@@ -11,6 +15,7 @@
   },
   "dependencies": {
     "body-muscles": "file:../body-muscles",
+    "js-rich-body-highlighter": "^0.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -20,6 +25,8 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "oxlint": "^1.94.0",
+    "paper": "^0.12.18",
+    "tsx": "^4.21.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"
   }

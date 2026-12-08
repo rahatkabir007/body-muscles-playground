@@ -8,7 +8,10 @@ import { loadCustomGroups, type CustomGroup } from "../lib/customGroups";
 import { BASIC_ZONES, type BasicZone } from "../lib/basicZones";
 import { isZoneFullySelected, zonesForBodyView } from "../lib/muscleGroups";
 import { CustomGroupsPanel } from "./CustomGroupsPanel";
-import { ZoneBodyFigure } from "./ZoneBodyFigure";
+import {
+  ZoneBodyFigure,
+  type BodyFigureAppearance,
+} from "./ZoneBodyFigure";
 
 export function BodyMapChart() {
   const [view, setView] = useState<ViewSide>(ViewSide.FRONT);
@@ -21,6 +24,7 @@ export function BodyMapChart() {
   const [lastZone, setLastZone] = useState<BasicZone | null>(null);
   /** On = toggle multiple regions; off = only one region at a time. */
   const [multiSelectMode, setMultiSelectMode] = useState(true);
+  const [appearance, setAppearance] = useState<BodyFigureAppearance>("skin");
 
   const zonesInView = useMemo(() => zonesForBodyView(view), [view]);
 
@@ -92,6 +96,7 @@ export function BodyMapChart() {
             selectedZoneIds={selectedZoneIds}
             onZoneHover={setHoveredZoneId}
             onZoneClick={applyZone}
+            appearance={appearance}
           />
         </div>
       </section>
@@ -117,6 +122,30 @@ export function BodyMapChart() {
               onClick={() => setView(ViewSide.BACK)}
             >
               Back
+            </button>
+          </div>
+        </div>
+
+        <div className="panel-block">
+          <h3>Body style</h3>
+          <div className="segmented" role="tablist" aria-label="Figure style">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={appearance === "skin"}
+              className={appearance === "skin" ? "active" : ""}
+              onClick={() => setAppearance("skin")}
+            >
+              Illustrated body
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={appearance === "anatomy"}
+              className={appearance === "anatomy" ? "active" : ""}
+              onClick={() => setAppearance("anatomy")}
+            >
+              Muscle map
             </button>
           </div>
         </div>
