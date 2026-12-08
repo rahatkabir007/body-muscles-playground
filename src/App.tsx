@@ -9,8 +9,8 @@ function App() {
           <p className="eyebrow">Local demo</p>
           <h1>Muscle map</h1>
           <p className="lede">
-            Tap regions on the figure or use shortcuts on the right. Single-muscle
-            mode is on by default.
+            Simplified body regions on the map — all other tools (custom groups,
+            intensity, multi-select) work as before.
           </p>
         </div>
         <details className="fork-note">

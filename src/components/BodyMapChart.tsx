@@ -1,111 +1,63 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  BodyChart,
-  ViewSide,
-  type BodyState,
-  type MuscleId,
-} from "body-muscles";
-import {
-  findGroupForMuscle,
-  GROUP_LABELS,
-  LIBRARY_GROUP_KEYS,
-  muscleIdsForGroup,
-} from "../lib/muscleGroups";
+import { useMemo, useState } from "react";
+import { ViewSide, type BodyState } from "body-muscles";
 import {
   replaceMuscleSelection,
-  toggleMuscle,
   toggleMuscleSet,
 } from "../lib/bodyState";
-import {
-  loadCustomGroups,
-  type CustomGroup,
-} from "../lib/customGroups";
+import { loadCustomGroups, type CustomGroup } from "../lib/customGroups";
+import { BASIC_ZONES, type BasicZone } from "../lib/basicZones";
+import { isZoneFullySelected, zonesForBodyView } from "../lib/muscleGroups";
 import { CustomGroupsPanel } from "./CustomGroupsPanel";
+import { ZoneBodyFigure } from "./ZoneBodyFigure";
 
 export function BodyMapChart() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<BodyChart | null>(null);
   const [view, setView] = useState<ViewSide>(ViewSide.FRONT);
   const [bodyState, setBodyState] = useState<BodyState>({});
   const [customGroups, setCustomGroups] = useState<CustomGroup[]>(() =>
     loadCustomGroups(),
   );
   const [intensity, setIntensity] = useState(7);
-  const intensityRef = useRef(intensity);
-  intensityRef.current = intensity;
+  const [hoveredZoneId, setHoveredZoneId] = useState<string | null>(null);
+  const [lastZone, setLastZone] = useState<BasicZone | null>(null);
+  /** On = toggle multiple regions; off = only one region at a time. */
+  const [multiSelectMode, setMultiSelectMode] = useState(true);
 
-  const [lastClicked, setLastClicked] = useState<{
-    id: MuscleId;
-    name: string;
-    group?: string;
-  } | null>(null);
-  const [groupSelectMode, setGroupSelectMode] = useState(false);
-  const groupSelectModeRef = useRef(groupSelectMode);
-  groupSelectModeRef.current = groupSelectMode;
+  const zonesInView = useMemo(() => zonesForBodyView(view), [view]);
 
-  const selectedCount = useMemo(
-    () => Object.values(bodyState).filter((s) => s?.selected).length,
-    [bodyState],
-  );
-
-  const activeGroups = useMemo(() => {
+  const selectedZoneIds = useMemo(() => {
     const set = new Set<string>();
-    for (const key of LIBRARY_GROUP_KEYS) {
-      if (isLibraryGroupFullySelected(key, bodyState)) set.add(key);
+    for (const zone of BASIC_ZONES_IN_STATE(bodyState)) {
+      set.add(zone.id);
     }
     return set;
   }, [bodyState]);
 
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
+  const selectedRegionCount = selectedZoneIds.size;
+  const selectedMuscleCount = useMemo(
+    () => Object.values(bodyState).filter((s) => s?.selected).length,
+    [bodyState],
+  );
 
-    const chart = new BodyChart(el, {
-      view,
-      bodyState,
-      showViewLabel: false,
-      ariaLabel: "Interactive muscle body map",
-      onMuscleClick: (id, name) => {
-        setLastClicked({
-          id,
-          name,
-          group: findGroupForMuscle(id),
-        });
-
-        if (groupSelectModeRef.current) {
-          const groupKey = findGroupForMuscle(id);
-          if (!groupKey) return;
-          setBodyState((prev) =>
-            toggleMuscleSet(prev, muscleIdsForGroup(groupKey), intensityRef.current),
-          );
-          return;
-        }
-
-        setBodyState((prev) => toggleMuscle(prev, id, intensityRef.current));
-      },
+  function applyZone(zone: BasicZone) {
+    setLastZone(zone);
+    setBodyState((prev) => {
+      if (multiSelectMode) {
+        return toggleMuscleSet(prev, zone.muscleIds, intensity);
+      }
+      const allOn = zone.muscleIds.every((id) => prev[id]?.selected);
+      if (allOn) return {};
+      return replaceMuscleSelection(prev, zone.muscleIds, intensity);
     });
+  }
 
-    chartRef.current = chart;
-    return () => {
-      chart.destroy();
-      chartRef.current = null;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- init once
-  }, []);
-
-  useEffect(() => {
-    chartRef.current?.update({ bodyState, view });
-  }, [bodyState, view]);
-
-  function selectLibraryGroup(groupKey: string) {
-    setBodyState((prev) =>
-      toggleMuscleSet(prev, muscleIdsForGroup(groupKey), intensity),
-    );
+  function selectRegionChip(zone: BasicZone) {
+    setLastZone(zone);
+    setBodyState((prev) => toggleMuscleSet(prev, zone.muscleIds, intensity));
   }
 
   function clearAll() {
     setBodyState({});
-    setLastClicked(null);
+    setLastZone(null);
   }
 
   function applyIntensityToSelection(next: number) {
@@ -127,12 +79,21 @@ export function BodyMapChart() {
         <div className="chart-card-header">
           <h2>{view === ViewSide.FRONT ? "Front view" : "Back view"}</h2>
           <p className="selection-pill">
-            {selectedCount === 0
+            {selectedRegionCount === 0
               ? "Nothing selected"
-              : `${selectedCount} muscle${selectedCount === 1 ? "" : "s"}`}
+              : `${selectedRegionCount} region${selectedRegionCount === 1 ? "" : "s"}`}
           </p>
         </div>
-        <div className="body-map-chart" ref={containerRef} />
+        <div className="body-map-chart">
+          <ZoneBodyFigure
+            view={view}
+            bodyState={bodyState}
+            hoveredZoneId={hoveredZoneId}
+            selectedZoneIds={selectedZoneIds}
+            onZoneHover={setHoveredZoneId}
+            onZoneClick={applyZone}
+          />
+        </div>
       </section>
 
       <aside className="body-map-panel">
@@ -164,17 +125,16 @@ export function BodyMapChart() {
           <h3>When you click the map</h3>
           <div className="switch-row">
             <div className="switch-copy">
-              <span className="switch-label">Select whole group</span>
+              <span className="switch-label">Multi-select regions</span>
               <span className="switch-hint">
-                Off: one muscle at a time. On: library groups from a single
-                click.
+                On: toggle regions on and off. Off: one region at a time.
               </span>
             </div>
             <label className="switch">
               <input
                 type="checkbox"
-                checked={groupSelectMode}
-                onChange={(e) => setGroupSelectMode(e.target.checked)}
+                checked={multiSelectMode}
+                onChange={(e) => setMultiSelectMode(e.target.checked)}
               />
               <span className="switch-track" aria-hidden>
                 <span className="switch-thumb" />
@@ -214,19 +174,19 @@ export function BodyMapChart() {
         />
 
         <div className="panel-block">
-          <h3>Library groups</h3>
+          <h3>Body regions</h3>
           <p className="group-section-hint">
-            Presets from the muscle map package.
+            Simplified areas for this view (head, chest, arms, legs, etc.).
           </p>
           <div className="group-grid">
-            {LIBRARY_GROUP_KEYS.map((key) => (
+            {zonesInView.map((zone) => (
               <button
-                key={key}
+                key={zone.id}
                 type="button"
-                className={`group-chip ${activeGroups.has(key) ? "active" : ""}`}
-                onClick={() => selectLibraryGroup(key)}
+                className={`group-chip ${selectedZoneIds.has(zone.id) ? "active" : ""}`}
+                onClick={() => selectRegionChip(zone)}
               >
-                {GROUP_LABELS[key] ?? key}
+                {zone.label}
               </button>
             ))}
           </div>
@@ -234,7 +194,7 @@ export function BodyMapChart() {
             type="button"
             className="btn-ghost btn-ghost-spaced"
             onClick={clearAll}
-            disabled={selectedCount === 0}
+            disabled={selectedMuscleCount === 0}
           >
             Clear all highlights
           </button>
@@ -242,15 +202,13 @@ export function BodyMapChart() {
 
         <div className="panel-block selection-info">
           <h3>Last selection</h3>
-          {lastClicked ? (
+          {lastZone ? (
             <>
-              <p className="selection-name">{lastClicked.name}</p>
-              {lastClicked.group && (
-                <p className="selection-meta">
-                  {GROUP_LABELS[lastClicked.group] ?? lastClicked.group}
-                </p>
-              )}
-              <p className="mono">{lastClicked.id}</p>
+              <p className="selection-name">{lastZone.label}</p>
+              <p className="selection-meta">
+                {lastZone.view} view · {lastZone.muscleIds.length} muscles mapped
+              </p>
+              <p className="mono">{lastZone.id}</p>
             </>
           ) : (
             <p className="selection-empty">Click a region on the figure.</p>
@@ -261,8 +219,6 @@ export function BodyMapChart() {
   );
 }
 
-function isLibraryGroupFullySelected(groupKey: string, state: BodyState): boolean {
-  const ids = muscleIdsForGroup(groupKey);
-  if (ids.length === 0) return false;
-  return ids.every((id) => state[id]?.selected);
+function BASIC_ZONES_IN_STATE(state: BodyState): BasicZone[] {
+  return BASIC_ZONES.filter((z) => isZoneFullySelected(z, state));
 }

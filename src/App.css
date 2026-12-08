@@ -142,6 +142,42 @@
   min-height: 520px;
   padding: 0.5rem 0.75rem 1rem;
   background: var(--chart-bg);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.zone-svg {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  filter: drop-shadow(0 6px 24px rgba(28, 25, 23, 0.12));
+}
+
+.zone-svg-bg {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.zone-group {
+  cursor: pointer;
+  outline: none;
+}
+
+.zone-path {
+  stroke: #1e293b;
+  stroke-width: 0.08;
+  transition: fill 160ms ease, fill-opacity 160ms ease;
+}
+
+.zone-group.is-selected .zone-path {
+  stroke: #fff;
+  stroke-width: 0.14;
+}
+
+.zone-group:focus-visible .zone-path {
+  stroke: var(--accent);
+  stroke-width: 0.16;
 }
 
 .body-map-panel {
