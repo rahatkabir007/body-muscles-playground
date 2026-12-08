@@ -11,12 +11,25 @@ import {
   LIBRARY_GROUP_KEYS,
   muscleIdsForGroup,
 } from "../lib/muscleGroups";
+import {
+  replaceMuscleSelection,
+  toggleMuscle,
+  toggleMuscleSet,
+} from "../lib/bodyState";
+import {
+  loadCustomGroups,
+  type CustomGroup,
+} from "../lib/customGroups";
+import { CustomGroupsPanel } from "./CustomGroupsPanel";
 
 export function BodyMapChart() {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<BodyChart | null>(null);
   const [view, setView] = useState<ViewSide>(ViewSide.FRONT);
   const [bodyState, setBodyState] = useState<BodyState>({});
+  const [customGroups, setCustomGroups] = useState<CustomGroup[]>(() =>
+    loadCustomGroups(),
+  );
   const [intensity, setIntensity] = useState(7);
   const intensityRef = useRef(intensity);
   intensityRef.current = intensity;
@@ -38,7 +51,7 @@ export function BodyMapChart() {
   const activeGroups = useMemo(() => {
     const set = new Set<string>();
     for (const key of LIBRARY_GROUP_KEYS) {
-      if (isGroupFullySelected(key, bodyState)) set.add(key);
+      if (isLibraryGroupFullySelected(key, bodyState)) set.add(key);
     }
     return set;
   }, [bodyState]);
@@ -63,7 +76,7 @@ export function BodyMapChart() {
           const groupKey = findGroupForMuscle(id);
           if (!groupKey) return;
           setBodyState((prev) =>
-            toggleGroup(prev, groupKey, intensityRef.current),
+            toggleMuscleSet(prev, muscleIdsForGroup(groupKey), intensityRef.current),
           );
           return;
         }
@@ -84,8 +97,10 @@ export function BodyMapChart() {
     chartRef.current?.update({ bodyState, view });
   }, [bodyState, view]);
 
-  function selectGroup(groupKey: string) {
-    setBodyState((prev) => toggleGroup(prev, groupKey, intensity));
+  function selectLibraryGroup(groupKey: string) {
+    setBodyState((prev) =>
+      toggleMuscleSet(prev, muscleIdsForGroup(groupKey), intensity),
+    );
   }
 
   function clearAll() {
@@ -151,7 +166,8 @@ export function BodyMapChart() {
             <div className="switch-copy">
               <span className="switch-label">Select whole group</span>
               <span className="switch-hint">
-                Off: one muscle at a time. On: e.g. all back muscles together.
+                Off: one muscle at a time. On: library groups from a single
+                click.
               </span>
             </div>
             <label className="switch">
@@ -185,10 +201,22 @@ export function BodyMapChart() {
           </div>
         </div>
 
+        <CustomGroupsPanel
+          bodyState={bodyState}
+          customGroups={customGroups}
+          onCustomGroupsChange={setCustomGroups}
+          onToggleGroup={(ids) =>
+            setBodyState((prev) => toggleMuscleSet(prev, ids, intensity))
+          }
+          onLoadGroup={(ids) =>
+            setBodyState((prev) => replaceMuscleSelection(prev, ids, intensity))
+          }
+        />
+
         <div className="panel-block">
-          <h3>Muscle groups</h3>
+          <h3>Library groups</h3>
           <p className="group-section-hint">
-            Quick-select a preset group on the diagram.
+            Presets from the muscle map package.
           </p>
           <div className="group-grid">
             {LIBRARY_GROUP_KEYS.map((key) => (
@@ -196,7 +224,7 @@ export function BodyMapChart() {
                 key={key}
                 type="button"
                 className={`group-chip ${activeGroups.has(key) ? "active" : ""}`}
-                onClick={() => selectGroup(key)}
+                onClick={() => selectLibraryGroup(key)}
               >
                 {GROUP_LABELS[key] ?? key}
               </button>
@@ -233,47 +261,7 @@ export function BodyMapChart() {
   );
 }
 
-function toggleMuscle(
-  prev: BodyState,
-  id: MuscleId,
-  intensity: number,
-): BodyState {
-  const cur = prev[id];
-  const selected = !cur?.selected;
-  if (!selected) {
-    const next = { ...prev };
-    delete next[id];
-    return next;
-  }
-  return {
-    ...prev,
-    [id]: { intensity, selected: true },
-  };
-}
-
-function toggleGroup(
-  prev: BodyState,
-  groupKey: string,
-  intensity: number,
-): BodyState {
-  const ids = muscleIdsForGroup(groupKey);
-  if (ids.length === 0) return prev;
-
-  const anySelected = ids.some((id) => prev[id]?.selected);
-  const next = { ...prev };
-
-  for (const id of ids) {
-    if (anySelected) {
-      delete next[id];
-    } else {
-      next[id] = { intensity, selected: true };
-    }
-  }
-
-  return next;
-}
-
-function isGroupFullySelected(groupKey: string, state: BodyState): boolean {
+function isLibraryGroupFullySelected(groupKey: string, state: BodyState): boolean {
   const ids = muscleIdsForGroup(groupKey);
   if (ids.length === 0) return false;
   return ids.every((id) => state[id]?.selected);
