@@ -1,5 +1,4 @@
-import type { BodyState } from "body-muscles";
-import { ViewSide } from "body-muscles";
+import type { ViewSide, BodyState } from "body-muscles";
 import type { BasicZone } from "../lib/basicZones";
 import { RichBodyFigure } from "./RichBodyFigure";
 
@@ -12,7 +11,7 @@ type Props = {
   onZoneClick: (zone: BasicZone) => void;
 };
 
-/** Illustrated body only (shared with custom-body-svg). */
+/** Illustrated body (shared with custom-body-svg via @playground alias). */
 export function ZoneBodyFigure(props: Props) {
   return <RichBodyFigure {...props} />;
 }

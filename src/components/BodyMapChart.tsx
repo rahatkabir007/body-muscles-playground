@@ -21,6 +21,7 @@ export function BodyMapChart() {
   const [lastZone, setLastZone] = useState<BasicZone | null>(null);
   /** On = toggle multiple regions; off = only one region at a time. */
   const [multiSelectMode, setMultiSelectMode] = useState(true);
+
   const zonesInView = useMemo(() => zonesForBodyView(view), [view]);
 
   const selectedZoneIds = useMemo(() => {

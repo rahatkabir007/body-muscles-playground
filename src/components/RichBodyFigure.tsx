@@ -152,9 +152,9 @@ function pickZoneState(
 /** Later paint order = on top for hits (limbs above torso). */
 function paintOrder(list: BasicZone[]): BasicZone[] {
   const rank = (id: string) => {
-    if (id.includes("-head")) return 5;
     if (id.includes("-leg-")) return 4;
     if (id.includes("-arm-")) return 3;
+    if (id.includes("-head")) return 5;
     if (id.includes("-glutes")) return 2;
     return 1;
   };

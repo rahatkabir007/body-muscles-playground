@@ -7,10 +7,10 @@ function App() {
       <header className="topbar">
         <div className="topbar-text">
           <p className="eyebrow">Local demo</p>
-          <h1>Muscle map</h1>
+          <h1>Body regions</h1>
           <p className="lede">
-            Simplified body regions on the map — all other tools (custom groups,
-            intensity, multi-select) work as before.
+            Illustrated front/back figure with simple regions — head, chest,
+            abdomen, arms, legs, and back/glutes.
           </p>
         </div>
         <details className="fork-note">

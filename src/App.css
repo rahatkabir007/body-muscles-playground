@@ -92,7 +92,7 @@
 
 .body-map-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(280px, 360px);
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 340px);
   gap: clamp(1rem, 3vw, 1.75rem);
   align-items: start;
 }
@@ -140,7 +140,7 @@
 
 .body-map-chart {
   min-height: min(78vh, 720px);
-  padding: 1rem 1.25rem 1.5rem;
+  padding: 0.75rem 1rem 1.25rem;
   background: var(--chart-bg);
   display: flex;
   justify-content: center;
@@ -156,8 +156,6 @@
 .rich-body-stack {
   position: relative;
   width: 100%;
-  max-width: 520px;
-  margin-inline: auto;
   filter: drop-shadow(0 10px 32px rgba(28, 25, 23, 0.14));
   border-radius: var(--radius-sm);
   overflow: hidden;
