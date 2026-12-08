@@ -5,6 +5,7 @@ import {
   INTENSITY_COLORS,
   ViewSide,
   type BodyState,
+  type BodyPartState,
 } from "body-muscles";
 import {
   BACK_VIEW_BOX,
@@ -57,20 +58,31 @@ export function ZoneBodyFigure({
         </filter>
       </defs>
 
+      {/* Soft silhouette — no strokes so the body reads as one shape */}
       <g className="zone-svg-bg" aria-hidden>
         {muscles.map((m) => (
-          <path key={`bg-${m.id}`} d={m.path} fill="#d6d3d1" />
+          <path key={`bg-${m.id}`} d={m.path} fill="#c4c0bb" stroke="none" />
         ))}
       </g>
 
       {zones.map((zone) => {
         const isZoneSelected = selectedZoneIds.has(zone.id);
         const isZoneHovered = hoveredZoneId === zone.id;
+        const { fill, fillOpacity } = zoneFill(
+          zone,
+          bodyState,
+          isZoneSelected,
+          isZoneHovered,
+        );
+        const active = isZoneSelected || isZoneHovered;
 
         return (
           <g
             key={zone.id}
-            className={`zone-group ${isZoneSelected ? "is-selected" : ""}`}
+            className={`zone-group ${isZoneSelected ? "is-selected" : ""} ${isZoneHovered ? "is-hovered" : ""}`}
+            style={{
+              filter: active ? `url(#zone-glow-${zoneView})` : undefined,
+            }}
             onMouseEnter={() => onZoneHover(zone.id)}
             onMouseLeave={() => onZoneHover(null)}
             onClick={() => onZoneClick(zone)}
@@ -88,13 +100,6 @@ export function ZoneBodyFigure({
             {zone.muscleIds.map((id) => {
               const muscle = muscleById.get(id);
               if (!muscle) return null;
-              const state = bodyState[id] ?? { intensity: 0, selected: false };
-              const fill =
-                isZoneHovered && !isZoneSelected && state.intensity === 0
-                  ? INTENSITY_COLORS[4]
-                  : getMuscleColor(state, isZoneHovered);
-              const dim =
-                !isZoneSelected && !isZoneHovered && state.intensity === 0;
 
               return (
                 <path
@@ -102,13 +107,8 @@ export function ZoneBodyFigure({
                   d={muscle.path}
                   className="zone-path"
                   fill={fill}
-                  style={{
-                    fillOpacity: dim ? 0.55 : 1,
-                    filter:
-                      isZoneSelected || isZoneHovered
-                        ? `url(#zone-glow-${zoneView})`
-                        : undefined,
-                  }}
+                  stroke="none"
+                  style={{ fillOpacity }}
                 />
               );
             })}
@@ -117,4 +117,38 @@ export function ZoneBodyFigure({
       })}
     </svg>
   );
+}
+
+/** One color per zone so sub-paths blend into a single region (no seam strokes). */
+function zoneFill(
+  zone: BasicZone,
+  bodyState: BodyState,
+  selected: boolean,
+  hovered: boolean,
+): { fill: string; fillOpacity: number } {
+  if (selected) {
+    const state = pickZoneState(zone, bodyState);
+    return {
+      fill: getMuscleColor(
+        state ?? { intensity: 7, selected: true },
+        false,
+      ),
+      fillOpacity: 1,
+    };
+  }
+  if (hovered) {
+    return { fill: INTENSITY_COLORS[4], fillOpacity: 1 };
+  }
+  return { fill: INTENSITY_COLORS[0], fillOpacity: 0.5 };
+}
+
+function pickZoneState(
+  zone: BasicZone,
+  bodyState: BodyState,
+): BodyPartState | undefined {
+  for (const id of zone.muscleIds) {
+    const s = bodyState[id];
+    if (s?.selected) return s;
+  }
+  return undefined;
 }
