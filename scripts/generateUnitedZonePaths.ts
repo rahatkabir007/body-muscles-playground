@@ -53,13 +53,6 @@ const ABDOMEN = [
   "obliques-left",
   "obliques-right",
 ] as MuscleId[];
-const HIPS = [
-  "hip-flexor-left",
-  "hip-flexor-right",
-  "adductors-left",
-  "adductors-right",
-] as MuscleId[];
-
 const ARM_IDS: MuscleId[] = [
   "biceps-left",
   "biceps-right",
@@ -151,7 +144,6 @@ function zoneSpecs(): ZoneSpec[] {
     { id: "front-head", view: "front", muscleIds: pick(HEAD_FRONT, f) },
     { id: "front-chest", view: "front", muscleIds: pick(CHEST, f) },
     { id: "front-abdomen", view: "front", muscleIds: pick(ABDOMEN, f) },
-    { id: "front-hips", view: "front", muscleIds: pick(HIPS, f) },
     {
       id: "front-arm-right",
       view: "front",

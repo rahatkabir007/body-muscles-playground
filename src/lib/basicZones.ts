@@ -52,8 +52,6 @@ const ABDOMEN = [
   "obliques-left",
   "obliques-right",
 ];
-const HIPS = ["hip-flexor-left", "hip-flexor-right", "adductors-left", "adductors-right"];
-
 const ARM_IDS: MuscleId[] = [
   "biceps-left",
   "biceps-right",
@@ -141,7 +139,6 @@ function buildZones(): BasicZone[] {
     { id: "front-head", label: "Head", view: "front", muscleIds: pick(HEAD_FRONT, f) },
     { id: "front-chest", label: "Chest", view: "front", muscleIds: pick(CHEST, f) },
     { id: "front-abdomen", label: "Abdomen", view: "front", muscleIds: pick(ABDOMEN, f) },
-    { id: "front-hips", label: "Hips", view: "front", muscleIds: pick(HIPS, f) },
     {
       id: "front-arm-right",
       label: "Right arm",

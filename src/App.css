@@ -92,7 +92,7 @@
 
 .body-map-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+  grid-template-columns: minmax(0, 1.15fr) minmax(280px, 360px);
   gap: clamp(1rem, 3vw, 1.75rem);
   align-items: start;
 }
@@ -139,23 +139,25 @@
 }
 
 .body-map-chart {
-  min-height: 520px;
-  padding: 0.5rem 0.75rem 1rem;
+  min-height: min(78vh, 720px);
+  padding: 1rem 1.25rem 1.5rem;
   background: var(--chart-bg);
   display: flex;
   justify-content: center;
-  align-items: flex-start;
+  align-items: center;
 }
 
 .rich-body-figure {
   width: 100%;
-  max-width: 360px;
+  max-width: min(520px, 100%);
   margin-inline: auto;
 }
 
 .rich-body-stack {
   position: relative;
   width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
   filter: drop-shadow(0 10px 32px rgba(28, 25, 23, 0.14));
   border-radius: var(--radius-sm);
   overflow: hidden;

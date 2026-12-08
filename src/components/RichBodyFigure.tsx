@@ -112,10 +112,6 @@ export function RichBodyFigure({
           })}
         </svg>
       </div>
-      <p className="rich-body-hint">
-        Use region chips for head. Limbs are drawn above torso for easier
-        targeting.
-      </p>
     </div>
   );
 }
@@ -156,9 +152,10 @@ function pickZoneState(
 /** Later paint order = on top for hits (limbs above torso). */
 function paintOrder(list: BasicZone[]): BasicZone[] {
   const rank = (id: string) => {
+    if (id.includes("-head")) return 5;
     if (id.includes("-leg-")) return 4;
     if (id.includes("-arm-")) return 3;
-    if (id.includes("-hips") || id.includes("-glutes")) return 2;
+    if (id.includes("-glutes")) return 2;
     return 1;
   };
   return [...list].sort((a, b) => rank(a.id) - rank(b.id));

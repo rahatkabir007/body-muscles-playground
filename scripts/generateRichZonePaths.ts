@@ -30,13 +30,34 @@ type ZoneSpec = {
   id: string;
   view: BodyView;
   masks: MaskRef[];
+  /** Extra geometry (e.g. head oval) united with masks. */
+  extra?: () => paper.PathItem | null;
 };
 
-/** Slight shift — figure is not perfectly centered in the art. */
 const MID_X = VIEWBOX_WIDTH * 0.498;
 const HIT_EXPAND_MM = 2.8;
 
+function headOvalFront(): paper.PathItem {
+  return new paper.Path.Ellipse({
+    center: new paper.Point(VIEWBOX_WIDTH / 2, VIEWBOX_HEIGHT * 0.093),
+    radius: new paper.Size(VIEWBOX_WIDTH * 0.082, VIEWBOX_HEIGHT * 0.07),
+  });
+}
+
+function headOvalBack(): paper.PathItem {
+  return new paper.Path.Ellipse({
+    center: new paper.Point(VIEWBOX_WIDTH / 2, VIEWBOX_HEIGHT * 0.09),
+    radius: new paper.Size(VIEWBOX_WIDTH * 0.08, VIEWBOX_HEIGHT * 0.068),
+  });
+}
+
 const SPECS: ZoneSpec[] = [
+  {
+    id: "front-head",
+    view: "front",
+    masks: [{ id: "trapezius" }],
+    extra: headOvalFront,
+  },
   {
     id: "front-chest",
     view: "front",
@@ -47,15 +68,8 @@ const SPECS: ZoneSpec[] = [
     view: "front",
     masks: [
       { id: "rectus_abdominis" },
-      { id: "obliques", ySlice: { from: 0, to: 0.54 } },
-    ],
-  },
-  {
-    id: "front-hips",
-    view: "front",
-    masks: [
-      { id: "obliques", ySlice: { from: 0.46, to: 1 } },
-      { id: "quadriceps", ySlice: { from: 0.33, to: 0.5 } },
+      { id: "obliques" },
+      { id: "quadriceps", ySlice: { from: 0.34, to: 0.5 } },
     ],
   },
   {
@@ -91,6 +105,12 @@ const SPECS: ZoneSpec[] = [
       { id: "quadriceps", imageHalf: "right", ySlice: { from: 0.42, to: 1 } },
       { id: "calves", imageHalf: "right" },
     ],
+  },
+  {
+    id: "back-head",
+    view: "back",
+    masks: [],
+    extra: headOvalBack,
   },
   {
     id: "back-torso",
@@ -200,16 +220,24 @@ function preparePiece(
 
 function uniteZone(spec: ZoneSpec): paper.PathItem | null {
   let united: paper.PathItem | null = null;
-  for (const ref of spec.masks) {
-    const def = maleById.get(ref.id);
-    if (!def || def.view !== spec.view) continue;
-    const piece = preparePiece(def, ref);
-    if (!piece) continue;
+
+  const add = (piece: paper.PathItem) => {
     united = united
       ? (piece.unite(united) as paper.PathItem)
       : piece;
     if (united !== piece) piece.remove();
+  };
+
+  for (const ref of spec.masks) {
+    const def = maleById.get(ref.id);
+    if (!def || def.view !== spec.view) continue;
+    const piece = preparePiece(def, ref);
+    if (piece) add(piece);
   }
+
+  const extra = spec.extra?.();
+  if (extra) add(extra);
+
   return united;
 }
 
