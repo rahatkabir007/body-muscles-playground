@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
 import {
   ViewSide,
   getMuscleColor,
@@ -11,7 +11,11 @@ import {
   zonesForView,
   type BasicZone,
 } from "../lib/basicZones";
-import { RICH_VIEWBOX, RICH_ZONE_PATHS } from "../lib/richZonePaths.generated";
+import {
+  RICH_VIEWBOX,
+  RICH_ZONE_HIT_PATHS,
+  RICH_ZONE_PATHS,
+} from "../lib/richZonePaths.generated";
 
 const HIGHLIGHT_COLOR = "#e86d2e";
 
@@ -34,16 +38,15 @@ export function RichBodyFigure({
 }: Props) {
   const zoneView = viewSideToZoneView(view);
   const zones = useMemo(
-    () => paintOrder(zonesForView(zoneView)),
+    () => paintOrder(zonesForView(zoneView).filter((z) => RICH_ZONE_PATHS[z.id])),
     [zoneView],
   );
-  const stackRef = useRef<HTMLDivElement>(null);
 
   const viewLabel =
     view === ViewSide.FRONT ? "Front body map" : "Back body map";
 
   return (
-    <div className="rich-body-figure" ref={stackRef}>
+    <div className="rich-body-figure">
       <div className="rich-body-stack">
         <MuscleMap
           className="rich-body-map"
@@ -62,8 +65,9 @@ export function RichBodyFigure({
           aria-label={viewLabel}
         >
           {zones.map((zone) => {
-            const d = RICH_ZONE_PATHS[zone.id];
-            if (!d) return null;
+            const visual = RICH_ZONE_PATHS[zone.id];
+            const hit = RICH_ZONE_HIT_PATHS[zone.id] ?? visual;
+            if (!visual) return null;
 
             const selected = selectedZoneIds.has(zone.id);
             const hovered = hoveredZoneId === zone.id;
@@ -75,34 +79,42 @@ export function RichBodyFigure({
             );
 
             return (
-              <path
-                key={zone.id}
-                d={d}
-                className={`rich-zone-path ${selected ? "is-selected" : ""} ${hovered ? "is-hovered" : ""}`}
-                fill={fill}
-                fillOpacity={fillOpacity}
-                stroke="none"
-                onMouseEnter={() => onZoneHover(zone.id)}
-                onMouseLeave={() => onZoneHover(null)}
-                onClick={() => onZoneClick(zone)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onZoneClick(zone);
-                  }
-                }}
-                role="button"
-                tabIndex={0}
-                aria-label={zone.label}
-                aria-pressed={selected}
-              />
+              <g key={zone.id} className="rich-zone-group">
+                <path
+                  d={hit}
+                  className="rich-zone-hit"
+                  fill="transparent"
+                  onMouseEnter={() => onZoneHover(zone.id)}
+                  onMouseLeave={() => onZoneHover(null)}
+                  onClick={() => onZoneClick(zone)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onZoneClick(zone);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={zone.label}
+                  aria-pressed={selected}
+                />
+                <path
+                  d={visual}
+                  className={`rich-zone-path ${selected ? "is-selected" : ""} ${hovered ? "is-hovered" : ""}`}
+                  fill={fill}
+                  fillOpacity={fillOpacity}
+                  stroke="none"
+                  pointerEvents="none"
+                  aria-hidden
+                />
+              </g>
             );
           })}
         </svg>
       </div>
       <p className="rich-body-hint">
-        Clicks follow illustrated zone shapes (same as the orange highlight). Use
-        region chips for head.
+        Use region chips for head. Limbs are drawn above torso for easier
+        targeting.
       </p>
     </div>
   );
@@ -141,13 +153,13 @@ function pickZoneState(
   return undefined;
 }
 
-/** Arms and legs above torso so overlapping areas pick the limb. */
-function paintOrder(zones: BasicZone[]): BasicZone[] {
-  const z = (id: string) => {
+/** Later paint order = on top for hits (limbs above torso). */
+function paintOrder(list: BasicZone[]): BasicZone[] {
+  const rank = (id: string) => {
     if (id.includes("-leg-")) return 4;
     if (id.includes("-arm-")) return 3;
-    if (id.includes("-hips")) return 2;
+    if (id.includes("-hips") || id.includes("-glutes")) return 2;
     return 1;
   };
-  return [...zones].sort((a, b) => z(a.id) - z(b.id));
+  return [...list].sort((a, b) => rank(a.id) - rank(b.id));
 }
